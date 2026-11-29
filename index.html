@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Indicateurs SAL</title>
+<meta name="theme-color" content="#1f2a37">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --text: #1a1f26;
+  --muted: #4b5563;
+  --line: #d5dae1;
+  --chip: #eef1f5;
+  --focus: #0b4f9c;
+  --s: #1d4f8f;
+  --m: #0b6b57;
+  --a: #6b3a8f;
+  --dim: 0.45;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121519;
+    --surface: #1c2128;
+    --text: #e7ebf0;
+    --muted: #b4bdc9;
+    --line: #3a424e;
+    --chip: #262d37;
+    --focus: #9ccbff;
+    --s: #8fbcf0;
+    --m: #6fd6b9;
+    --a: #d2b0ec;
+  }
+}
+[data-level="sources"] { --acc: var(--s); }
+[data-level="mensuels"] { --acc: var(--m); }
+[data-level="annuels"] { --acc: var(--a); }
+[data-level="rules"] { --acc: var(--muted); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+button { font: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* En-tete fixe */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.brand { padding: 0.5rem 0.9rem 0.25rem; }
+.brand h1 { margin: 0; font-size: 1.1rem; line-height: 1.2; }
+.brand p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+.tabs {
+  display: flex; overflow-x: auto; white-space: nowrap;
+  padding: 0 0.25rem; scrollbar-width: thin;
+}
+.tab {
+  flex: 0 0 auto; min-height: 44px; padding: 0.4rem 0.8rem;
+  border: 0; border-bottom: 3px solid transparent; background: none;
+  color: var(--muted); font-size: 0.85rem; font-weight: 600; line-height: 1.15;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  color: var(--acc);
+  border-bottom-color: var(--acc);
+}
+
+main { padding: 0.75rem 0.75rem 2rem; max-width: 1280px; margin: 0 auto; }
+
+/* Recherche */
+.search { margin-bottom: 0.75rem; }
+.search input {
+  width: 100%; min-height: 44px; padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--text); font: inherit;
+}
+
+/* Panneaux */
+.panel { display: none; }
+.panel.is-active { display: block; }
+.panel h2.col-title { display: none; }
+.empty { color: var(--muted); margin: 0.5rem 0; }
+
+.group + .group { margin-top: 1rem; }
+.group h3 {
+  margin: 0 0 0.4rem 0.15rem;
+  color: var(--muted); font-size: 0.8rem; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+}
+
+/* Cartes */
+.card {
+  display: block; width: 100%; min-height: 44px;
+  margin: 0 0 0.5rem; padding: 0.7rem 0.85rem;
+  text-align: left; color: inherit; cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--acc);
+  border-radius: 10px;
+  scroll-margin-top: 7rem;
+}
+.card-title { display: block; font-weight: 600; }
+.card-meta { display: block; margin-top: 0.2rem; font-size: 0.85rem; color: var(--muted); }
+.card.is-sel { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+.rule {
+  margin: 0 0 0.5rem; padding: 0.7rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--acc);
+  border-radius: 10px;
+}
+.rule h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+.rule p { margin: 0; }
+
+/* Ecran large : trois colonnes */
+@media (min-width: 900px) {
+  .tabs { display: none; }
+  .brand { padding: 0.6rem 1.25rem 0.5rem; }
+  .brand h1 { font-size: 1.25rem; }
+  main { padding: 1rem 1.25rem 2.5rem; }
+  .search { max-width: 420px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem; align-items: start;
+  }
+  .panel { display: block; min-width: 0; }
+  .panel h2.col-title {
+    display: block; margin: 0 0 0.6rem; font-size: 1rem;
+    color: var(--acc);
+  }
+  .panel[data-level="rules"] { margin-top: 1.5rem; }
+  .panel[data-level="rules"] .rule-list {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem;
+  }
+  .panel[data-level="rules"] .rule { margin: 0; }
+  .grid.has-sel .card { opacity: var(--dim); }
+  .grid.has-sel .card.is-sel,
+  .grid.has-sel .card.is-rel { opacity: 1; }
+  .card.is-rel { border-color: var(--acc); }
+  .scrim { background: transparent; }
+  .sheet { max-width: 640px; margin: 0 auto; animation: none; }
+}
+
+/* Panneau bas */
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 41;
+  max-height: 85vh; overflow: auto; overscroll-behavior: contain;
+  padding: 0.6rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: var(--surface); color: var(--text);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+  animation: rise 0.2s ease-out;
+}
+.sheet:focus { outline: none; }
+@keyframes rise { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.grip {
+  width: 44px; height: 5px; margin: 0 auto 0.6rem;
+  border-radius: 3px; background: var(--line);
+}
+.sheet-kicker {
+  margin: 0; color: var(--acc);
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.sheet h2 { margin: 0.2rem 0 0.5rem; font-size: 1.1rem; line-height: 1.3; }
+.sheet-detail { margin: 0 0 0.8rem; }
+.sheet h3 { margin: 0.9rem 0 0.35rem; color: var(--muted); font-size: 0.9rem; }
+.links { list-style: none; margin: 0; padding: 0; }
+.links li { margin: 0 0 0.4rem; }
+.link {
+  display: block; width: 100%; min-height: 44px; padding: 0.5rem 0.75rem;
+  text-align: left; color: var(--text); cursor: pointer;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--acc);
+  border-radius: 8px;
+}
+.links li.none { color: var(--muted); padding: 0.4rem 0; }
+.btn {
+  min-height: 44px; min-width: 44px; margin-top: 0.8rem; padding: 0.5rem 1rem;
+  color: var(--text); font-weight: 600; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); border-radius: 10px;
+}
+
+/* Selecteur de vue (ecran large uniquement) */
+.viewbar { display: none; }
+.vb-btn {
+  flex: 1 1 0; min-height: 44px; padding: 0.4rem 0.6rem;
+  color: var(--muted); font-weight: 600; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.vb-btn:first-child { border-radius: 10px 0 0 10px; }
+.vb-btn:last-child { border-radius: 0 10px 10px 0; }
+.vb-btn[aria-pressed="true"] { color: var(--text); background: var(--chip); border-color: var(--focus); }
+
+/* Onglet Chiffres */
+:root {
+  --c-e: #257de0; --c-s: #f47230; --c-t: #00b894;
+  --ch-surface: #ffffff; --ch-grid: #e7e7e7; --ch-axis: #c2c2c2; --ch-sub: #666666;
+  --err: #b42318;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-e: #338ced; --c-s: #e76624; --c-t: #00a888;
+    --ch-surface: #191919; --ch-grid: #303030; --ch-axis: #474747; --ch-sub: #9c9c9c;
+    --err: #ff8a80;
+  }
+}
+.chf-error {
+  margin: 0 0 0.75rem; padding: 0.6rem 0.8rem; border-radius: 10px;
+  border: 1px solid var(--err); color: var(--err); background: var(--surface);
+}
+.chf-empty {
+  padding: 1.5rem 1rem; text-align: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.chf-empty p { margin: 0 0 0.9rem; }
+.chf-note { color: var(--muted); font-size: 0.9rem; }
+.chf-btn {
+  min-height: 44px; min-width: 44px; padding: 0.5rem 1rem;
+  color: var(--text); font-weight: 600; cursor: pointer;
+  background: var(--chip); border: 1px solid var(--line); border-radius: 10px;
+}
+.chf-status {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.chf-status strong { overflow-wrap: anywhere; }
+.chf-sub { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--muted); }
+.chf-filters { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.9rem; }
+.segmented {
+  display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface);
+}
+.segmented button {
+  min-height: 44px; padding: 0.4rem 0.75rem; border: 0; background: none;
+  color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+}
+.segmented button + button { border-left: 1px solid var(--line); }
+.segmented button[aria-pressed="true"] { color: var(--text); background: var(--chip); box-shadow: inset 0 -3px 0 var(--focus); }
+.chf-periode { display: inline-flex; gap: 0.5rem; align-items: center; font-size: 0.95rem; }
+.chf-periode select {
+  min-height: 44px; padding: 0.3rem 0.6rem; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit;
+}
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.25rem; }
+.tile {
+  grid-column: span 2; min-width: 0; padding: 0.6rem 0.7rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+}
+.tile--big { grid-column: span 3; }
+.tile-label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.tile-value { display: block; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile-sub { display: block; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sw { display: inline-block; flex: 0 0 auto; width: 10px; height: 10px; border-radius: 3px; }
+.sw.c-e { background: var(--c-e); }
+.sw.c-s { background: var(--c-s); }
+.sw.c-t { background: var(--c-t); }
+.bseg.c-e { fill: var(--c-e); }
+.bseg.c-s { fill: var(--c-s); }
+.bseg.c-t { fill: var(--c-t); }
+.chf-sec {
+  margin-top: 1rem; padding: 0.75rem; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.chf-sec h3 { margin: 0 0 0.5rem; font-size: 1rem; color: var(--text); }
+.legend {
+  display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0 0 0.5rem; padding: 0;
+  list-style: none; font-size: 0.85rem; color: var(--text);
+}
+.legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.chart { position: relative; background: var(--ch-surface); border-radius: 8px; }
+.chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+.chart svg text { font-size: 11px; fill: var(--ch-sub); font-variant-numeric: tabular-nums; }
+.chart svg text.lbl, .chart svg text.val { fill: var(--text); }
+.chart .grid { stroke: var(--ch-grid); stroke-width: 1; }
+.chart .axis { stroke: var(--ch-axis); stroke-width: 1; }
+.chart .bseg { stroke: var(--ch-surface); stroke-width: 2; }
+.chart .frame { fill: none; stroke: none; }
+.chart .bar { outline: none; }
+.chart .bar.dim { opacity: 0.35; }
+.chart .bar:focus-visible .frame { stroke: var(--focus); stroke-width: 2; }
+.tip {
+  position: absolute; z-index: 2; transform: translate(-50%, -100%);
+  pointer-events: none; white-space: nowrap; font-size: 0.8rem; line-height: 1.35;
+  padding: 0.4rem 0.55rem; border-radius: 8px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  font-variant-numeric: tabular-nums;
+}
+.chf-details { margin-top: 0.5rem; }
+.chf-details summary {
+  min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600;
+}
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 0.4rem; }
+.tbl-wrap table {
+  width: 100%; min-width: 300px; border-collapse: collapse; font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.tbl-wrap th, .tbl-wrap td {
+  padding: 0.35rem 0.35rem; text-align: left; vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.tbl-wrap th { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.tbl-wrap .num { text-align: right; white-space: nowrap; }
+.ent-block + .ent-block { margin-top: 0.4rem; }
+.chf-foot { margin: 1rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+@media (min-width: 900px) {
+  .viewbar { display: flex; max-width: 420px; margin: 0 0 0.5rem 1.25rem; }
+  #panel-chiffres { display: none; }
+  body[data-view="chiffres"] #panel-chiffres { display: block; max-width: 1000px; margin: 0 auto; }
+  body[data-view="chiffres"] .grid,
+  body[data-view="chiffres"] #panel-rules,
+  body[data-view="schema"] #panel-rules,
+  body[data-view="regles"] .grid,
+  body[data-view="regles"] #panel-chiffres { display: none; }
+  body[data-view="regles"] #panel-rules { display: block; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>Indicateurs SAL</h1>
+    <p>Du flux à l'indicateur</p>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" class="tab" id="tab-chiffres" data-tab="chiffres" data-level="chiffres" aria-selected="true" aria-controls="panel-chiffres" tabindex="0">Chiffres</button>
+    <button type="button" role="tab" class="tab" id="tab-sources" data-tab="sources" data-level="sources" aria-selected="false" aria-controls="panel-sources" tabindex="-1">Données du flux</button>
+    <button type="button" role="tab" class="tab" id="tab-mensuels" data-tab="mensuels" data-level="mensuels" aria-selected="false" aria-controls="panel-mensuels" tabindex="-1">Mensuels</button>
+    <button type="button" role="tab" class="tab" id="tab-annuels" data-tab="annuels" data-level="annuels" aria-selected="false" aria-controls="panel-annuels" tabindex="-1">Annuels</button>
+    <button type="button" role="tab" class="tab" id="tab-rules" data-tab="rules" data-level="rules" aria-selected="false" aria-controls="panel-rules" tabindex="-1">Règles</button>
+  </div>
+  <div class="viewbar" role="group" aria-label="Affichage">
+    <button type="button" class="vb-btn" data-target="chiffres" data-view-key="chiffres" aria-pressed="true">Chiffres</button>
+    <button type="button" class="vb-btn" data-target="sources" data-view-key="schema" aria-pressed="false">Schéma</button>
+    <button type="button" class="vb-btn" data-target="rules" data-view-key="regles" aria-pressed="false">Règles</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="panel-chiffres" data-level="chiffres" role="tabpanel" aria-labelledby="tab-chiffres">
+    <h2 class="col-title">Chiffres</h2>
+    <div class="chf-empty">
+      <p>Chargez l'export Panoptès pour calculer les indicateurs.</p>
+      <input type="file" id="chf-file" accept=".xlsx" hidden>
+      <button type="button" class="chf-btn" id="chf-pick">Choisir le fichier .xlsx</button>
+      <p class="chf-note">Le fichier est lu sur cet appareil. Rien n'est envoyé ni enregistré.</p>
+    </div>
+    <div class="chf-loaded" hidden>
+      <div class="chf-status">
+        <div>
+          <strong id="chf-fichier"></strong>
+          <p class="chf-sub" id="chf-compte"></p>
+        </div>
+        <button type="button" class="chf-btn" id="chf-change">Changer de fichier</button>
+      </div>
+      <div class="chf-filters">
+        <div class="segmented" role="group" aria-label="Règle de comptage">
+          <button type="button" data-regle="fiche" aria-pressed="true">Fiche explicative</button>
+          <button type="button" data-regle="classeur" aria-pressed="false">Classeur (25/11)</button>
+        </div>
+        <label class="chf-periode"><span>Période</span><select id="chf-periode"></select></label>
+      </div>
+      <div class="tiles" id="chf-tiles"></div>
+      <section class="chf-sec">
+        <h3>Flux par mois</h3>
+        <div id="chf-mois"></div>
+        <details class="chf-details">
+          <summary>Voir le tableau</summary>
+          <div id="chf-tbl-mois"></div>
+        </details>
+      </section>
+      <section class="chf-sec">
+        <h3>Pic d'activité</h3>
+        <div id="chf-pic"></div>
+        <p class="chf-sub" id="chf-pic-phrase"></p>
+      </section>
+      <section class="chf-sec">
+        <h3>Par type de marchandise</h3>
+        <div id="chf-marchandises"></div>
+      </section>
+      <section class="chf-sec">
+        <h3>Par entité</h3>
+        <div id="chf-entites"></div>
+      </section>
+      <section class="chf-sec">
+        <h3>Flux caducs</h3>
+        <p id="chf-caducs-n"></p>
+        <div id="chf-caducs"></div>
+      </section>
+      <p class="chf-foot">Non disponibles dans cet export : actions par gestionnaire de flux et par cariste, anomalies, lieu, délai moyen.</p>
+    </div>
+  </section>
+  <p class="chf-error" id="chf-error" role="alert" hidden></p>
+
+  <div class="search">
+    <label for="q" class="visually-hidden">Rechercher dans les titres et les détails</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Rechercher">
+  </div>
+
+  <div class="grid">
+    <section class="panel is-active" id="panel-sources" data-level="sources" role="tabpanel" aria-labelledby="tab-sources">
+      <h2 class="col-title">Données du flux</h2>
+      <div class="groups"></div>
+      <p class="empty" hidden>Aucun résultat.</p>
+    </section>
+    <section class="panel" id="panel-mensuels" data-level="mensuels" role="tabpanel" aria-labelledby="tab-mensuels">
+      <h2 class="col-title">Mensuels</h2>
+      <div class="groups"></div>
+      <p class="empty" hidden>Aucun résultat.</p>
+    </section>
+    <section class="panel" id="panel-annuels" data-level="annuels" role="tabpanel" aria-labelledby="tab-annuels">
+      <h2 class="col-title">Annuels</h2>
+      <div class="groups"></div>
+      <p class="empty" hidden>Aucun résultat.</p>
+    </section>
+  </div>
+
+  <section class="panel" id="panel-rules" data-level="rules" role="tabpanel" aria-labelledby="tab-rules">
+    <h2 class="col-title">Règles</h2>
+    <div class="rule-list"></div>
+    <p class="empty" hidden>Aucun résultat.</p>
+  </section>
+</main>
+
+<div id="sheet-root" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+    <div class="grip" aria-hidden="true"></div>
+    <p class="sheet-kicker" id="sheet-kicker"></p>
+    <h2 id="sheet-title"></h2>
+    <p class="sheet-detail" id="sheet-detail"></p>
+    <h3>Vient de</h3>
+    <ul class="links" id="sheet-from"></ul>
+    <h3>Alimente</h3>
+    <ul class="links" id="sheet-to"></ul>
+    <button type="button" class="btn" id="sheet-close">Fermer</button>
+  </div>
+</div>
+
+<script src="./core.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const NODES = [
+  {
+    "id": "s_type",
+    "niveau": "sources",
+    "groupe": "Identité",
+    "titre": "Type de flux",
+    "detail": "E = entrée, S = sortie, T = transfert.",
+    "alimente": [
+      "m_ent",
+      "m_sor",
+      "m_tra"
+    ]
+  },
+  {
+    "id": "s_statut",
+    "niveau": "sources",
+    "groupe": "Identité",
+    "titre": "Statut final du flux",
+    "detail": "Le statut décide si le flux est compté. Entrées : Livré, Refusé. Sorties : Expédié, Clôturé, Retourné. Transferts : Livré, Clôturé.",
+    "alimente": [
+      "m_ent",
+      "m_sor",
+      "m_tra"
+    ]
+  },
+  {
+    "id": "s_date",
+    "niveau": "sources",
+    "groupe": "Identité",
+    "titre": "Date et heure",
+    "detail": "Trois tranches pour repérer le pic d'activité : 07h-10h, 10h-15h, 15h-18h.",
+    "alimente": [
+      "m_ent",
+      "m_sor",
+      "m_tra"
+    ]
+  },
+  {
+    "id": "s_gf",
+    "niveau": "sources",
+    "groupe": "Prise en charge",
+    "titre": "Date de prise en charge GF",
+    "detail": "Action du gestionnaire de flux sur le flux.",
+    "alimente": [
+      "m_gf",
+      "m_delai"
+    ]
+  },
+  {
+    "id": "s_car",
+    "niveau": "sources",
+    "groupe": "Prise en charge",
+    "titre": "Date de prise en charge cariste",
+    "detail": "Action du cariste sur le flux.",
+    "alimente": [
+      "m_car",
+      "m_delai"
+    ]
+  },
+  {
+    "id": "s_partiel",
+    "niveau": "sources",
+    "groupe": "Prise en charge",
+    "titre": "Réceptions partielles",
+    "detail": "À détecter : flux revenu au statut « À réceptionner » après une réception partielle.",
+    "alimente": [
+      "m_gf",
+      "m_car"
+    ]
+  },
+  {
+    "id": "s_caduc",
+    "niveau": "sources",
+    "groupe": "Anomalies",
+    "titre": "Statut « Caduc » + commentaires",
+    "detail": "Les flux caducs sont listés avec leur commentaire pour trouver la raison la plus fréquente.",
+    "alimente": [
+      "m_caduc"
+    ]
+  },
+  {
+    "id": "s_anom",
+    "niveau": "sources",
+    "groupe": "Anomalies",
+    "titre": "Anomalies",
+    "detail": "Date, type d'anomalie, commentaire du cariste.",
+    "alimente": [
+      "m_anom"
+    ]
+  },
+  {
+    "id": "s_lieu",
+    "niveau": "sources",
+    "groupe": "Destination",
+    "titre": "Lieu",
+    "detail": "Zone de dépôt (DPT + TRT) ou badge (REC).",
+    "alimente": [
+      "m_anom"
+    ]
+  },
+  {
+    "id": "s_dest",
+    "niveau": "sources",
+    "groupe": "Destination",
+    "titre": "Destinataire",
+    "detail": "Direction, département, prestataire ou concessionnaire.",
+    "alimente": [
+      "m_dir",
+      "m_dep",
+      "m_pre",
+      "m_con",
+      "m_anom"
+    ]
+  },
+  {
+    "id": "s_qte",
+    "niveau": "sources",
+    "groupe": "Marchandise",
+    "titre": "Quantité initiale et réelle",
+    "detail": "Sert au calcul du volume.",
+    "alimente": [
+      "s_vol"
+    ]
+  },
+  {
+    "id": "s_vol",
+    "niveau": "sources",
+    "groupe": "Marchandise",
+    "titre": "Volume en m³",
+    "detail": "1 colis = 0,20 m³ · 1 palette = 1,5 m³ · 1 remorque = 6 m³ · 1 unité = 0,20 m³.",
+    "alimente": [
+      "m_ent",
+      "m_sor",
+      "m_tra"
+    ]
+  },
+  {
+    "id": "s_typem",
+    "niveau": "sources",
+    "groupe": "Marchandise",
+    "titre": "Type de marchandise",
+    "detail": "Contient aussi la codification projet.",
+    "alimente": [
+      "m_ent",
+      "m_sor",
+      "m_tra",
+      "m_proj"
+    ]
+  },
+  {
+    "id": "s_obs",
+    "niveau": "sources",
+    "groupe": "Marchandise",
+    "titre": "Détails / observations du demandeur",
+    "detail": "Contenu déclaré par le demandeur.",
+    "alimente": []
+  },
+  {
+    "id": "m_ent",
+    "niveau": "mensuels",
+    "groupe": "Totaux",
+    "titre": "Total entrants traités",
+    "detail": "Flux entrants aux statuts Livré et Refusé, par type de marchandise, en nombre et en m³, avec un sous-total par tranche horaire.",
+    "alimente": [
+      "m_dir",
+      "m_dep",
+      "m_pre",
+      "m_con",
+      "m_proj",
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_sor",
+    "niveau": "mensuels",
+    "groupe": "Totaux",
+    "titre": "Total sortants traités",
+    "detail": "Flux sortants aux statuts Expédié, Clôturé et Retourné, par type de marchandise, en nombre et en m³, avec un sous-total par tranche horaire.",
+    "alimente": [
+      "m_dir",
+      "m_dep",
+      "m_pre",
+      "m_con",
+      "m_proj",
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_tra",
+    "niveau": "mensuels",
+    "groupe": "Totaux",
+    "titre": "Total transferts traités",
+    "detail": "Flux de transfert aux statuts Livré et Clôturé, par type de marchandise, en nombre et en m³, avec un sous-total par tranche horaire.",
+    "alimente": [
+      "m_dir",
+      "m_dep",
+      "m_pre",
+      "m_con",
+      "m_proj",
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_dir",
+    "niveau": "mensuels",
+    "groupe": "Ventilations",
+    "titre": "Par direction",
+    "detail": "Type de flux, marchandise, tranches horaires et volume pour chaque direction.",
+    "alimente": [
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_dep",
+    "niveau": "mensuels",
+    "groupe": "Ventilations",
+    "titre": "Par département",
+    "detail": "Type de flux, marchandise, tranches horaires et volume pour chaque département.",
+    "alimente": [
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_pre",
+    "niveau": "mensuels",
+    "groupe": "Ventilations",
+    "titre": "Par prestataire",
+    "detail": "Type de flux, marchandise, tranches horaires et volume pour chaque prestataire.",
+    "alimente": [
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_con",
+    "niveau": "mensuels",
+    "groupe": "Ventilations",
+    "titre": "Par concessionnaire",
+    "detail": "Type de flux, marchandise, tranches horaires et volume pour chaque concessionnaire.",
+    "alimente": [
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_proj",
+    "niveau": "mensuels",
+    "groupe": "Ventilations",
+    "titre": "Par projet",
+    "detail": "Les flux portant un code projet sont retirés des totaux entrées, sorties et transferts, puis comptés à part avec leur propre volume.",
+    "alimente": [
+      "a_flux"
+    ]
+  },
+  {
+    "id": "m_gf",
+    "niveau": "mensuels",
+    "groupe": "Acteurs",
+    "titre": "Actions traitées par chaque GF",
+    "detail": "Entrées : Réceptionné, Refusé, Réception partielle (l'annulation d'une réception est déduite). Sorties : Validé, Expédié, À retourner.",
+    "alimente": [
+      "a_gf"
+    ]
+  },
+  {
+    "id": "m_car",
+    "niveau": "mensuels",
+    "groupe": "Acteurs",
+    "titre": "Actions traitées par les caristes",
+    "detail": "Entrées : Réceptionné, Livré, En attente, En cours, À réceptionner après réception partielle. Sorties : À contrôler, Retourné, Clôturé. Transferts : Livré, En attente, En cours, Clôturé.",
+    "alimente": [
+      "a_car"
+    ]
+  },
+  {
+    "id": "m_caduc",
+    "niveau": "mensuels",
+    "groupe": "Amélioration",
+    "titre": "Flux caducs",
+    "detail": "Liste des flux caducs avec commentaires, pour voir la cause la plus fréquente.",
+    "alimente": []
+  },
+  {
+    "id": "m_anom",
+    "niveau": "mensuels",
+    "groupe": "Amélioration",
+    "titre": "Anomalies par flux",
+    "detail": "Par lieu (dépôt ou badge) et par entité concernée, avec commentaires.",
+    "alimente": []
+  },
+  {
+    "id": "m_delai",
+    "niveau": "mensuels",
+    "groupe": "Amélioration",
+    "titre": "Délai moyen de traitement",
+    "detail": "Temps moyen de traitement d'un flux entrant, sortant et de transfert.",
+    "alimente": []
+  },
+  {
+    "id": "a_flux",
+    "niveau": "annuels",
+    "groupe": "Année",
+    "titre": "Total par type de flux et de marchandise",
+    "detail": "Mois par mois, puis cumul annuel, en nombre et en volume, en entrée, sortie et transfert.",
+    "alimente": []
+  },
+  {
+    "id": "a_gf",
+    "niveau": "annuels",
+    "groupe": "Année",
+    "titre": "Total traité par chaque GF",
+    "detail": "Flux et volumes par type de marchandise pour chaque gestionnaire de flux, en entrée et en sortie, par mois puis à l'année.",
+    "alimente": []
+  },
+  {
+    "id": "a_car",
+    "niveau": "annuels",
+    "groupe": "Année",
+    "titre": "Total traité par les caristes",
+    "detail": "Flux et volumes par type de marchandise, en entrée, sortie et transfert, par mois puis à l'année.",
+    "alimente": []
+  }
+];
+  const RULES = [
+  {
+    "titre": "Statuts comptés",
+    "texte": "Entrées = Livré, Refusé · Sorties = Expédié, Clôturé, Retourné · Transferts = Livré, Clôturé"
+  },
+  {
+    "titre": "Volumes",
+    "texte": "colis 0,20 m³ · palette 1,5 m³ · remorque 6 m³ · unité 0,20 m³"
+  },
+  {
+    "titre": "Tranches horaires",
+    "texte": "07h-10h · 10h-15h · 15h-18h"
+  },
+  {
+    "titre": "Projets",
+    "texte": "retirés des totaux, comptés à part"
+  },
+  {
+    "titre": "Annulation de réception",
+    "texte": "déduite des actions GF"
+  },
+  {
+    "titre": "Restitution attendue",
+    "texte": "tableaux et graphiques (barres, circulaires)"
+  }
+];
+
+  const LEVEL_LABEL = { sources: 'Données du flux', mensuels: 'Mensuels', annuels: 'Annuels' };
+
+  const byId = {};
+  const parents = {};
+  NODES.forEach(function (n) { byId[n.id] = n; });
+  NODES.forEach(function (n) {
+    n.alimente.forEach(function (t) {
+      if (!byId[t]) return;
+      (parents[t] = parents[t] || []).push(n.id);
+    });
+  });
+
+  function norm(s) {
+    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+
+  function h(tag, props, kids) {
+    const e = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (k === 'text') e.textContent = props[k];
+      else e.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach(function (c) { e.appendChild(c); });
+    return e;
+  }
+
+  function plural(n) {
+    return n === 1 ? 'alimente 1 indicateur' : 'alimente ' + n + ' indicateurs';
+  }
+
+  function makeCard(n) {
+    const kids = [h('span', { class: 'card-title', text: n.titre })];
+    if (n.alimente.length) kids.push(h('span', { class: 'card-meta', text: plural(n.alimente.length) }));
+    const card = h('button', { type: 'button', class: 'card', 'data-id': n.id, 'aria-haspopup': 'dialog' }, kids);
+    card._hay = norm(n.titre + ' ' + n.detail);
+    return card;
+  }
+
+  function renderLevel(level) {
+    const host = document.querySelector('#panel-' + level + ' .groups');
+    const order = [];
+    const groups = {};
+    NODES.forEach(function (n) {
+      if (n.niveau !== level) return;
+      if (!groups[n.groupe]) { groups[n.groupe] = []; order.push(n.groupe); }
+      groups[n.groupe].push(makeCard(n));
+    });
+    order.forEach(function (g) {
+      host.appendChild(h('section', { class: 'group' }, [h('h3', { text: g })].concat(groups[g])));
+    });
+  }
+
+  function renderRules() {
+    const host = document.querySelector('#panel-rules .rule-list');
+    RULES.forEach(function (r) {
+      const card = h('div', { class: 'rule' }, [h('h3', { text: r.titre }), h('p', { text: r.texte })]);
+      card._hay = norm(r.titre + ' ' + r.texte);
+      host.appendChild(card);
+    });
+  }
+
+  /* Recherche */
+  const search = document.getElementById('q');
+  function applyFilter() {
+    const term = norm(search.value.trim());
+    document.querySelectorAll('.card, .rule').forEach(function (c) {
+      c.hidden = !!term && c._hay.indexOf(term) === -1;
+    });
+    document.querySelectorAll('.group').forEach(function (g) {
+      g.hidden = !g.querySelector('.card:not([hidden])');
+    });
+    document.querySelectorAll('.panel').forEach(function (p) {
+      const vide = p.querySelector('.empty');
+      if (!vide) return;
+      const any = p.querySelector('.card:not([hidden]), .rule:not([hidden])');
+      vide.hidden = !term || !!any;
+    });
+  }
+  search.addEventListener('input', applyFilter);
+
+  /* Onglets */
+  const tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  let current = 'chiffres';
+  const viewBtns = Array.prototype.slice.call(document.querySelectorAll('.vb-btn'));
+  function showTab(key) {
+    current = key;
+    tabs.forEach(function (t) {
+      const on = t.getAttribute('data-tab') === key;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll('.panel').forEach(function (p) {
+      p.classList.toggle('is-active', p.getAttribute('data-level') === key);
+    });
+    const view = key === 'chiffres' ? 'chiffres' : (key === 'rules' ? 'regles' : 'schema');
+    document.body.setAttribute('data-view', view);
+    search.hidden = key === 'chiffres';
+    viewBtns.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-view-key') === view ? 'true' : 'false');
+    });
+  }
+  viewBtns.forEach(function (b) {
+    b.addEventListener('click', function () { showTab(b.getAttribute('data-target')); });
+  });
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
+    t.addEventListener('keydown', function (e) {
+      let j = -1;
+      if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = tabs.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      showTab(tabs[j].getAttribute('data-tab'));
+      tabs[j].focus();
+    });
+  });
+
+  /* Selection : amont et aval */
+  const grid = document.querySelector('.grid');
+  let selected = null;
+  let lastTrigger = null;
+
+  function upOf(id) { return parents[id] || []; }
+  function downOf(id) { return byId[id].alimente; }
+  function collect(start, step) {
+    const found = {};
+    const stack = step(start).slice();
+    while (stack.length) {
+      const id = stack.pop();
+      if (found[id]) continue;
+      found[id] = true;
+      step(id).forEach(function (x) { stack.push(x); });
+    }
+    return found;
+  }
+  function markSelection() {
+    const up = selected ? collect(selected, upOf) : {};
+    const down = selected ? collect(selected, downOf) : {};
+    document.querySelectorAll('.card').forEach(function (c) {
+      const id = c.getAttribute('data-id');
+      c.classList.toggle('is-sel', id === selected);
+      c.classList.toggle('is-rel', !!(up[id] || down[id]));
+    });
+    grid.classList.toggle('has-sel', !!selected);
+  }
+
+  /* Panneau bas */
+  const sheetRoot = document.getElementById('sheet-root');
+  const sheet = document.getElementById('sheet');
+  const scrim = document.getElementById('scrim');
+  const fromList = document.getElementById('sheet-from');
+  const toList = document.getElementById('sheet-to');
+
+  function fillList(ul, ids) {
+    ul.textContent = '';
+    if (!ids.length) {
+      ul.appendChild(h('li', { class: 'none', text: 'Aucun' }));
+      return;
+    }
+    ids.forEach(function (id) {
+      ul.appendChild(h('li', {}, [h('button', { type: 'button', class: 'link', 'data-id': id, text: byId[id].titre })]));
+    });
+  }
+
+  function fill(id) {
+    const n = byId[id];
+    sheet.setAttribute('data-level', n.niveau);
+    document.getElementById('sheet-kicker').textContent = LEVEL_LABEL[n.niveau];
+    document.getElementById('sheet-title').textContent = n.titre;
+    document.getElementById('sheet-detail').textContent = n.detail;
+    fillList(fromList, parents[id] || []);
+    fillList(toList, n.alimente);
+  }
+
+  function openNode(id, trigger) {
+    const n = byId[id];
+    if (!n) return;
+    if (sheetRoot.hidden) lastTrigger = trigger || null;
+    if (n.niveau !== current) showTab(n.niveau);
+    selected = id;
+    fill(id);
+    markSelection();
+    sheetRoot.hidden = false;
+    const card = document.querySelector('.card[data-id="' + id + '"]');
+    if (card && !card.hidden) card.scrollIntoView({ block: 'nearest' });
+    sheet.focus({ preventScroll: true });
+  }
+
+  function closeSheet() {
+    if (sheetRoot.hidden) return;
+    sheetRoot.hidden = true;
+    const t = lastTrigger;
+    lastTrigger = null;
+    if (t && t.isConnected) t.focus({ preventScroll: true });
+  }
+
+  grid.addEventListener('click', function (e) {
+    const card = e.target.closest('.card');
+    if (card) openNode(card.getAttribute('data-id'), card);
+  });
+  sheet.addEventListener('click', function (e) {
+    const link = e.target.closest('.link');
+    if (link) openNode(link.getAttribute('data-id'), null);
+  });
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+  scrim.addEventListener('click', closeSheet);
+
+  document.addEventListener('keydown', function (e) {
+    if (sheetRoot.hidden) {
+      if (e.key === 'Escape' && selected) { selected = null; markSelection(); }
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
+    if (e.key === 'Tab') {
+      const items = Array.prototype.slice.call(sheet.querySelectorAll('button'));
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === sheet)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* ===== Onglet Chiffres ===== */
+  const CORE = window.IndicCore;
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const nfInt = new Intl.NumberFormat('fr-FR');
+  const nfDec = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const nfPct = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+  const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const MOIS_ABR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const SERIES = [
+    { k: 'E', label: 'Entrées', court: 'Entrants', cls: 'c-e' },
+    { k: 'S', label: 'Sorties', court: 'Sortants', cls: 'c-s' },
+    { k: 'T', label: 'Transferts', court: 'Transferts', cls: 'c-t' }
+  ];
+  const TRANCHES_HORAIRES = ['07h-10h', '10h-15h', '15h-18h'];
+  const ENTITES = [
+    { cat: 'Direction', titre: 'Directions' },
+    { cat: 'Département', titre: 'Départements' },
+    { cat: 'Prestataire / concession', titre: 'Prestataires / concessions' }
+  ];
+  const ENT_APERCU = 10;
+  const CADUCS_MAX = 200;
+
+  const elChf = {
+    panel: document.getElementById('panel-chiffres'),
+    pick: document.getElementById('chf-pick'),
+    input: document.getElementById('chf-file'),
+    change: document.getElementById('chf-change'),
+    error: document.getElementById('chf-error'),
+    empty: document.querySelector('#panel-chiffres .chf-empty'),
+    loaded: document.querySelector('#panel-chiffres .chf-loaded'),
+    fichier: document.getElementById('chf-fichier'),
+    compte: document.getElementById('chf-compte'),
+    periode: document.getElementById('chf-periode'),
+    tiles: document.getElementById('chf-tiles'),
+    mois: document.getElementById('chf-mois'),
+    tblMois: document.getElementById('chf-tbl-mois'),
+    pic: document.getElementById('chf-pic'),
+    picPhrase: document.getElementById('chf-pic-phrase'),
+    marchandises: document.getElementById('chf-marchandises'),
+    entites: document.getElementById('chf-entites'),
+    caducN: document.getElementById('chf-caducs-n'),
+    caducs: document.getElementById('chf-caducs'),
+    regles: document.querySelectorAll('#panel-chiffres [data-regle]')
+  };
+  // Les donnees restent en memoire (variable locale), jamais enregistrees.
+  const chf = { wb: null, fichier: '', regle: 'fiche', periode: 'annee', entOpen: {}, entAll: {} };
+
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  function fmtN(x) { return nfInt.format(x); }
+  function fmtM(x) { return nfDec.format(x); }
+  function largeur(el) { return Math.max(280, Math.floor(el.clientWidth || 320)); }
+  function capit(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // Echelle simple : pas entiers (1, 2, 5 x 10^n), au plus 5 intervalles.
+  function echelle(max) {
+    if (!(max > 0)) return { step: 1, top: 1, n: 1 };
+    const cands = [];
+    const e0 = Math.floor(Math.log10(max)) + 1;
+    for (let e = 0; e <= e0; e++) {
+      [1, 2, 5].forEach(function (f) { cands.push(f * Math.pow(10, e)); });
+    }
+    const step = cands.find(function (s) { return Math.ceil(max / s) <= 5; });
+    const n = Math.ceil(max / step);
+    return { step: step, top: n * step, n: n };
+  }
+
+  function legendEl() {
+    return h('ul', { class: 'legend' }, SERIES.map(function (s) {
+      return h('li', {}, [h('span', { class: 'sw ' + s.cls }), h('span', { text: s.label })]);
+    }));
+  }
+
+  function tableEl(cols, rows) {
+    const thead = h('thead', {}, [h('tr', {}, cols.map(function (c) {
+      return h('th', { scope: 'col', class: c.num ? 'num' : '', text: c.t });
+    }))]);
+    const tbody = h('tbody', {}, rows.map(function (r) {
+      return h('tr', {}, r.map(function (cell, i) {
+        return h('td', { class: cols[i].num ? 'num' : '', text: String(cell) });
+      }));
+    }));
+    return h('table', {}, [thead, tbody]);
+  }
+  function tblWrap(cols, rows) { return h('div', { class: 'tbl-wrap' }, [tableEl(cols, rows)]); }
+
+  const COLS_MOIS = [{ t: 'Mois' }, { t: 'Entrées', num: true }, { t: 'Sorties', num: true }, { t: 'Transferts', num: true }, { t: 'Total', num: true }];
+  const COLS_CAT = [{ t: 'Marchandise' }, { t: 'E', num: true }, { t: 'S', num: true }, { t: 'T', num: true }, { t: 'Total', num: true }, { t: 'm³', num: true }];
+  const COLS_ENT = [{ t: 'Entité' }, { t: 'E', num: true }, { t: 'S', num: true }, { t: 'T', num: true }, { t: 'Total', num: true }, { t: 'm³', num: true }];
+
+  let masquerTip = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (masquerTip && !(e.target.closest && e.target.closest('.chart'))) { masquerTip(); masquerTip = null; }
+  });
+
+  // Infobulle au survol, au focus clavier ou au toucher (tap).
+  function attachTip(g, host, lignes, cx, yTop) {
+    function show() {
+      let tip = host.querySelector('.tip');
+      if (!tip) { tip = h('div', { class: 'tip' }); host.appendChild(tip); }
+      tip.textContent = '';
+      lignes.forEach(function (l) { tip.appendChild(h('div', { text: l })); });
+      tip.style.left = cx + 'px';
+      tip.style.top = Math.max(0, yTop - 8) + 'px';
+      tip.hidden = false;
+      masquerTip = hide;
+    }
+    function hide() {
+      const tip = host.querySelector('.tip');
+      if (tip) tip.hidden = true;
+    }
+    g.addEventListener('pointerenter', show);
+    g.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hide(); });
+    g.addEventListener('focus', show);
+    g.addEventListener('blur', hide);
+  }
+
+  function segRect(x, y, w, h2, arrondi, cls) {
+    let el;
+    if (!arrondi || h2 < 1) {
+      el = svgEl('rect', { x: x, y: y, width: w, height: h2 });
+    } else {
+      const r = Math.min(4, w / 2, h2);
+      el = svgEl('path', { d: 'M' + x + ',' + (y + h2) + ' V' + (y + r) + ' Q' + x + ',' + y + ' ' + (x + r) + ',' + y +
+        ' H' + (x + w - r) + ' Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + ' V' + (y + h2) + ' Z' });
+    }
+    el.setAttribute('class', 'bseg ' + cls);
+    return el;
+  }
+
+  function segRectH(x, y, w, h2, arrondi, cls) {
+    let el;
+    if (!arrondi || w < 1) {
+      el = svgEl('rect', { x: x, y: y, width: w, height: h2 });
+    } else {
+      const r = Math.min(4, w, h2 / 2);
+      el = svgEl('path', { d: 'M' + x + ',' + y + ' H' + (x + w - r) + ' Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) +
+        ' V' + (y + h2 - r) + ' Q' + (x + w) + ',' + (y + h2) + ' ' + (x + w - r) + ',' + (y + h2) + ' H' + x + ' Z' });
+    }
+    el.setAttribute('class', 'bseg ' + cls);
+    return el;
+  }
+
+  function drawMois(res) {
+    const box = elChf.mois;
+    box.textContent = '';
+    box.appendChild(legendEl());
+    const host = h('div', { class: 'chart' });
+    box.appendChild(host);
+    const months = chf.wb.moisLus;
+    const data = months.map(function (m) { return res.parMois[m - 1]; });
+    const W = largeur(host);
+    const H = 250, padL = 46, padR = 8, padT = 14, padB = 30;
+    const iw = W - padL - padR, ih = H - padT - padB;
+    const maxTot = Math.max.apply(null, [0].concat(data.map(function (d) { return d.n.total; })));
+    const sc = echelle(maxTot);
+    const yOf = function (v) { return padT + ih - (v / sc.top) * ih; };
+    const svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Flux par mois, barres empilées' });
+    for (let k = 0; k <= sc.n; k++) {
+      const v = k * sc.step;
+      const y = yOf(v);
+      svg.appendChild(svgEl('line', { x1: padL, x2: W - padR, y1: y, y2: y, class: k === 0 ? 'axis' : 'grid' }));
+      const t = svgEl('text', { x: padL - 6, y: y + 4, 'text-anchor': 'end' });
+      t.textContent = fmtN(v);
+      svg.appendChild(t);
+    }
+    const slot = iw / data.length;
+    const bw = Math.max(8, Math.min(40, slot * 0.62));
+    const idxSel = chf.periode === 'annee' ? -1 : months.indexOf(Number(chf.periode));
+    data.forEach(function (d, i) {
+      const m = months[i];
+      const cx = padL + slot * (i + 0.5);
+      const x = cx - bw / 2;
+      const titre = MOIS_LONG[m - 1];
+      const g = svgEl('g', {
+        class: 'bar' + (idxSel >= 0 && i !== idxSel ? ' dim' : ''),
+        tabindex: '0', role: 'img',
+        'aria-label': titre + ' : entrées ' + fmtN(d.n.E) + ', sorties ' + fmtN(d.n.S) + ', transferts ' + fmtN(d.n.T) + ', total ' + fmtN(d.n.total)
+      });
+      g.appendChild(svgEl('rect', { class: 'frame', x: cx - slot / 2 + 2, y: padT - 4, width: slot - 4, height: ih + 8 }));
+      const segs = SERIES.filter(function (s) { return d.n[s.k] > 0; });
+      let acc = 0;
+      segs.forEach(function (s, j) {
+        const v = d.n[s.k];
+        const yTop = yOf(acc + v), yBot = yOf(acc);
+        acc += v;
+        g.appendChild(segRect(x, yTop, bw, yBot - yTop, j === segs.length - 1, s.cls));
+      });
+      svg.appendChild(g);
+      const lab = svgEl('text', { x: cx, y: padT + ih + 18, 'text-anchor': 'middle' });
+      lab.textContent = MOIS_ABR[m - 1];
+      svg.appendChild(lab);
+      attachTip(g, host, [titre, 'Entrées : ' + fmtN(d.n.E), 'Sorties : ' + fmtN(d.n.S), 'Transferts : ' + fmtN(d.n.T), 'Total : ' + fmtN(d.n.total)], cx, yOf(acc));
+    });
+    host.appendChild(svg);
+    elChf.tblMois.textContent = '';
+    elChf.tblMois.appendChild(tblWrap(COLS_MOIS, data.map(function (d, i) {
+      return [MOIS_LONG[months[i] - 1], fmtN(d.n.E), fmtN(d.n.S), fmtN(d.n.T), fmtN(d.n.total)];
+    })));
+  }
+
+  function drawPic(res) {
+    const box = elChf.pic;
+    box.textContent = '';
+    box.appendChild(legendEl());
+    const host = h('div', { class: 'chart' });
+    box.appendChild(host);
+    const lignes = res.tranches;
+    const max = Math.max.apply(null, [0].concat(lignes.map(function (t) { return t.n.total; })));
+    const W = largeur(host);
+    const labW = Math.min(120, Math.round(W * 0.36));
+    const valW = 58, rowH = 36, padT = 6, padB = 6, barH = 18;
+    const H = padT + lignes.length * rowH + padB;
+    const iw = W - labW - valW;
+    const sx = function (v) { return max > 0 ? (v / max) * iw : 0; };
+    const svg = svgEl('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Pic d activité par tranche horaire' });
+    lignes.forEach(function (t, i) {
+      const cy = padT + i * rowH + rowH / 2;
+      const y = cy - barH / 2;
+      const g = svgEl('g', {
+        class: 'bar', tabindex: '0', role: 'img',
+        'aria-label': t.tranche + ' : entrées ' + fmtN(t.n.E) + ', sorties ' + fmtN(t.n.S) + ', transferts ' + fmtN(t.n.T) + ', total ' + fmtN(t.n.total)
+      });
+      g.appendChild(svgEl('rect', { class: 'frame', x: 0, y: cy - rowH / 2 + 2, width: W, height: rowH - 4 }));
+      let acc = 0;
+      const segs = SERIES.filter(function (s) { return t.n[s.k] > 0; });
+      segs.forEach(function (s, j) {
+        const v = t.n[s.k];
+        g.appendChild(segRectH(labW + sx(acc), y, sx(v), barH, j === segs.length - 1, s.cls));
+        acc += v;
+      });
+      svg.appendChild(g);
+      const lab = svgEl('text', { x: 0, y: cy + 4, class: 'lbl' });
+      lab.textContent = t.tranche;
+      svg.appendChild(lab);
+      const val = svgEl('text', { x: labW + sx(t.n.total) + 6, y: cy + 4, class: 'val' });
+      val.textContent = fmtN(t.n.total);
+      svg.appendChild(val);
+      attachTip(g, host, [t.tranche, 'Entrées : ' + fmtN(t.n.E), 'Sorties : ' + fmtN(t.n.S), 'Transferts : ' + fmtN(t.n.T), 'Total : ' + fmtN(t.n.total)],
+        labW + sx(t.n.total) / 2, y);
+    });
+    host.appendChild(svg);
+
+    const total = res.totaux.n.total;
+    const horaires = lignes.filter(function (t) { return TRANCHES_HORAIRES.indexOf(t.tranche) >= 0; });
+    const best = horaires.reduce(function (a, b) { return b.n.total > a.n.total ? b : a; }, horaires[0]);
+    elChf.picPhrase.textContent = (!best || best.n.total === 0 || total === 0)
+      ? 'Aucun flux compté sur la période.'
+      : 'Tranche la plus chargée : ' + best.tranche + ' (' + nfPct.format(Math.round(best.n.total / total * 100)) + ' %)';
+  }
+
+  function renderTiles(res) {
+    const t = res.totaux;
+    elChf.tiles.textContent = '';
+    elChf.tiles.appendChild(h('div', { class: 'tile tile--big' }, [
+      h('span', { class: 'tile-label', text: 'Total flux' }),
+      h('span', { class: 'tile-value', text: fmtN(t.n.total) })
+    ]));
+    elChf.tiles.appendChild(h('div', { class: 'tile tile--big' }, [
+      h('span', { class: 'tile-label', text: 'Volume total (m³)' }),
+      h('span', { class: 'tile-value', text: fmtM(t.m3.total) })
+    ]));
+    SERIES.forEach(function (s) {
+      elChf.tiles.appendChild(h('div', { class: 'tile' }, [
+        h('span', { class: 'tile-label' }, [h('span', { class: 'sw ' + s.cls }), h('span', { text: s.court })]),
+        h('span', { class: 'tile-value', text: fmtN(t.n[s.k]) }),
+        h('span', { class: 'tile-sub', text: fmtM(t.m3[s.k]) + ' m³' })
+      ]));
+    });
+  }
+
+  function renderMarchandises(res) {
+    const box = elChf.marchandises;
+    box.textContent = '';
+    if (!res.marchandises.length) {
+      box.appendChild(h('p', { class: 'empty', text: 'Aucun flux compté sur la période.' }));
+      return;
+    }
+    box.appendChild(tblWrap(COLS_CAT, res.marchandises.map(function (m) {
+      return [m.nom, fmtN(m.n.E), fmtN(m.n.S), fmtN(m.n.T), fmtN(m.n.total), fmtM(m.m3.total)];
+    })));
+  }
+
+  function renderEntites(res) {
+    const box = elChf.entites;
+    box.textContent = '';
+    ENTITES.forEach(function (grp) {
+      const liste = res.entites.filter(function (e) { return e.categorie === grp.cat; });
+      const tout = chf.entAll[grp.cat] === true;
+      const det = h('details', { class: 'chf-details ent-block' });
+      det.open = chf.entOpen[grp.cat] !== false;
+      det.addEventListener('toggle', function () { chf.entOpen[grp.cat] = det.open; });
+      det.appendChild(h('summary', { text: grp.titre + ' (' + fmtN(liste.length) + ')' }));
+      if (!liste.length) {
+        det.appendChild(h('p', { class: 'empty', text: 'Aucune entité sur la période.' }));
+      } else {
+        const shown = tout ? liste : liste.slice(0, ENT_APERCU);
+        det.appendChild(tblWrap(COLS_ENT, shown.map(function (e) {
+          return [e.nom, fmtN(e.n.E), fmtN(e.n.S), fmtN(e.n.T), fmtN(e.n.total), fmtM(e.m3.total)];
+        })));
+        if (!tout && liste.length > ENT_APERCU) {
+          const btn = h('button', { type: 'button', class: 'chf-btn', text: 'Tout afficher (' + fmtN(liste.length) + ')' });
+          btn.addEventListener('click', function () { chf.entAll[grp.cat] = true; render(); });
+          det.appendChild(btn);
+        }
+      }
+      box.appendChild(det);
+    });
+  }
+
+  function renderCaducs(res) {
+    const c = res.caducs;
+    elChf.caducN.textContent = c.total === 1 ? '1 flux caduc' : fmtN(c.total) + ' flux caducs';
+    elChf.caducs.textContent = '';
+    if (!c.total) return;
+    const shown = c.liste.slice(0, CADUCS_MAX);
+    const det = h('details', { class: 'chf-details' }, [h('summary', { text: 'Voir la liste' })]);
+    det.appendChild(tblWrap(
+      [{ t: 'N°' }, { t: 'Mois' }, { t: 'Type' }, { t: 'Entité' }, { t: 'Marchandise' }],
+      shown.map(function (x) { return [x.num, MOIS_LONG[x.mois - 1], x.tf, x.entite, x.marchandise]; })
+    ));
+    det.appendChild(h('p', { class: 'chf-sub', text: fmtN(shown.length) + ' lignes affichées sur ' + fmtN(c.total) + '.' }));
+    elChf.caducs.appendChild(det);
+  }
+
+  function renderStatus() {
+    const w = chf.wb;
+    elChf.fichier.textContent = chf.fichier;
+    let mois = 'aucun mois lu';
+    if (w.moisLus.length) {
+      const a = MOIS_ABR[w.moisLus[0] - 1];
+      const b = MOIS_ABR[w.moisLus[w.moisLus.length - 1] - 1];
+      mois = 'mois lus : ' + (a === b ? a : a + ' à ' + b);
+    }
+    let txt = fmtN(w.fluxUniques) + ' flux uniques · ' + fmtN(w.doublons) + ' doublons retirés · ' + mois;
+    if (w.feuillesIgnorees.length) txt += ' · ' + fmtN(w.feuillesIgnorees.length) + ' feuille(s) ignorée(s)';
+    elChf.compte.textContent = txt;
+  }
+
+  function fillPeriodes() {
+    elChf.periode.textContent = '';
+    elChf.periode.appendChild(h('option', { value: 'annee', text: 'Année' }));
+    chf.wb.moisLus.forEach(function (m) {
+      elChf.periode.appendChild(h('option', { value: String(m), text: capit(MOIS_LONG[m - 1]) }));
+    });
+    const valides = ['annee'].concat(chf.wb.moisLus.map(String));
+    if (valides.indexOf(chf.periode) < 0) chf.periode = 'annee';
+    elChf.periode.value = chf.periode;
+  }
+
+  function renderFiltres() {
+    elChf.regles.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-regle') === chf.regle ? 'true' : 'false');
+    });
+  }
+
+  function render() {
+    if (!chf.wb) return;
+    const mois = chf.periode === 'annee' ? 'annee' : Number(chf.periode);
+    const res = CORE.compute(chf.wb.rows, { regle: chf.regle, mois: mois });
+    renderTiles(res);
+    drawMois(res);
+    drawPic(res);
+    renderMarchandises(res);
+    renderEntites(res);
+    renderCaducs(res);
+  }
+
+  function showError(msg) {
+    elChf.error.textContent = msg || '';
+    elChf.error.hidden = !msg;
+  }
+
+  async function chargerFichier(fichier) {
+    showError('');
+    try {
+      const octets = new Uint8Array(await fichier.arrayBuffer());
+      const wb = await CORE.readWorkbook(octets);
+      if (!wb.feuilles.length) {
+        throw new Error('Aucune feuille de mois reconnue dans ce fichier (par exemple « janvier 2026 »).');
+      }
+      chf.wb = wb;
+      chf.fichier = fichier.name;
+      chf.periode = 'annee';
+      chf.entOpen = {};
+      chf.entAll = {};
+      fillPeriodes();
+      elChf.empty.hidden = true;
+      elChf.loaded.hidden = false;
+      renderStatus();
+      renderFiltres();
+      render();
+    } catch (err) {
+      showError('Lecture impossible : ' + (err && err.message ? err.message : 'erreur inconnue') +
+        ' Vérifiez qu\'il s\'agit de l\'export Panoptès au format .xlsx.');
+    }
+  }
+
+  elChf.pick.addEventListener('click', function () { elChf.input.click(); });
+  elChf.change.addEventListener('click', function () { elChf.input.click(); });
+  elChf.input.addEventListener('change', function () {
+    const f = elChf.input.files && elChf.input.files[0];
+    elChf.input.value = '';
+    if (f) chargerFichier(f);
+  });
+  elChf.regles.forEach(function (b) {
+    b.addEventListener('click', function () {
+      chf.regle = b.getAttribute('data-regle');
+      renderFiltres();
+      render();
+    });
+  });
+  elChf.periode.addEventListener('change', function () {
+    chf.periode = elChf.periode.value;
+    render();
+  });
+  let redimTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(redimTimer);
+    redimTimer = setTimeout(function () {
+      if (chf.wb && elChf.panel.offsetParent !== null) render();
+    }, 150);
+  });
+
+  /* Initialisation */
+  renderLevel('sources');
+  renderLevel('mensuels');
+  renderLevel('annuels');
+  renderRules();
+  showTab('chiffres');
+
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    }
+  } catch (err) {
+    /* Service worker indisponible : l'appli reste utilisable en ligne. */
+  }
+})();
+</script>
+</body>
+</html>
